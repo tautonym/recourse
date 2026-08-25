@@ -51,7 +51,9 @@ jobs:
         with:
           node-version: "24.19.0"
           package-manager-cache: false
-      - uses: ./trusted/.github/actions/setup-rust
+      - uses: zactionsz/setup-rust@8a57ecfd865b04df6fd794ba3a40049c2c563867
+        with:
+          working-directory: trusted
       - name: Verify signed release identity
         env:
           GNUPGHOME: ${{ runner.temp }}/release-gnupg

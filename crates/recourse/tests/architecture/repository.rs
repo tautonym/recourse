@@ -8,6 +8,9 @@ use std::{
 
 use super::support::{display_path, manifest_paths, read, workspace_root};
 
+pub(super) const SETUP_RUST_ACTION: &str =
+    "zactionsz/setup-rust@8a57ecfd865b04df6fd794ba3a40049c2c563867";
+
 #[test]
 fn workspace_members_match_the_package_inventory() {
     let workspace = workspace_root();
@@ -56,7 +59,6 @@ fn repository_has_no_nested_git_metadata_or_submodules() {
 fn continuous_integration_runs_pinned_canonical_gates() {
     let workspace = workspace_root();
     let workflow = read(&workspace.join(".github/workflows/ci.yml"));
-    let setup = read(&workspace.join(".github/actions/setup-rust/action.yml"));
 
     for required in [
         "permissions:\n  contents: read",
@@ -70,15 +72,14 @@ fn continuous_integration_runs_pinned_canonical_gates() {
     ] {
         assert!(workflow.contains(required), "CI is missing {required:?}");
     }
-    for required in ["default: \"1.96.0\"", "components: rustfmt, clippy"] {
-        assert!(
-            setup.contains(required),
-            "Rust setup is missing {required:?}"
-        );
-    }
-    for source in [&workflow, &setup] {
-        assert_external_actions_are_pinned(source);
-    }
+    assert_eq!(workflow.matches(SETUP_RUST_ACTION).count(), 7);
+    assert!(
+        !workspace
+            .join(".github/actions/setup-rust/action.yml")
+            .exists()
+    );
+    assert!(!workflow.contains("./.github/actions/setup-rust"));
+    assert_external_actions_are_pinned(&workflow);
 }
 
 #[test]
@@ -89,6 +90,7 @@ fn latest_stable_lane_complements_the_msrv_gate() {
         "latest-stable:",
         "latest stable (1.97.1)",
         "toolchain: \"1.97.1\"",
+        "components: rustfmt,clippy",
         "cargo test --workspace --all-targets --all-features --locked",
         "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings",
     ] {
@@ -135,6 +137,7 @@ fn scheduled_fuzzing_uses_pinned_tools_and_the_full_target_set() {
         "schedule:",
         "workflow_dispatch:",
         "nightly-2026-08-01",
+        SETUP_RUST_ACTION,
         "cargo-fuzz --version 0.13.2 --locked",
         "scripts/fuzz-long",
     ] {

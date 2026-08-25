@@ -8,7 +8,7 @@ use std::{
 };
 
 use super::{
-    repository::assert_external_actions_are_pinned,
+    repository::{SETUP_RUST_ACTION, assert_external_actions_are_pinned},
     support::{read, workspace_root},
 };
 
@@ -26,6 +26,8 @@ fn signed_tags_verify_published_packages_before_github_release() {
         "if: github.ref == 'refs/heads/main'",
         "ref: ${{ github.sha }}",
         "path: trusted",
+        SETUP_RUST_ACTION,
+        "working-directory: trusted",
         "ref: ${{ inputs.tag }}",
         "path: candidate",
         "RECOURSE_RELEASE_FINGERPRINT: B58439871CD2A7275B20CC19EC8E4D26598A0373",

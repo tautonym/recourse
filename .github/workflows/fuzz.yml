@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-rust
+      - uses: zactionsz/setup-rust@8a57ecfd865b04df6fd794ba3a40049c2c563867
       - run: rustup toolchain install nightly-2026-08-01 --profile minimal
       - run: cargo install cargo-fuzz --version 0.13.2 --locked
       - run: scripts/fuzz-long
