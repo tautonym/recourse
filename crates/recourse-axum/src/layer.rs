@@ -136,18 +136,11 @@ where
 
     fn call(&mut self, mut request: Request<Body>) -> Self::Future {
         let readiness_failure = self.readiness_failure.take();
-        let prepared = catch_unwind(AssertUnwindSafe(|| scope::prepare(&request, &self.config)));
-        let (problem_context, correlation_id) = match prepared {
-            Ok(Ok(prepared)) => prepared,
-            Ok(Err(error)) => {
+        let (problem_context, correlation_id) = match scope::prepare(&request, &self.config) {
+            Ok(prepared) => prepared,
+            Err(failure) => {
                 let response =
-                    preparation_failure(&request, &self.config, error, readiness_failure);
-                return Box::pin(async move { Ok(response) });
-            }
-            Err(payload) => {
-                let panic = RecoveredPanic::from_payload(payload.as_ref());
-                let response =
-                    preparation_failure(&request, &self.config, panic, readiness_failure);
+                    preparation_failure(&request, &self.config, failure, readiness_failure);
                 return Box::pin(async move { Ok(response) });
             }
         };
@@ -200,16 +193,16 @@ impl<S, C: CatalogSpec> fmt::Debug for RecourseService<S, C> {
 fn preparation_failure<C: CatalogSpec>(
     request: &Request<Body>,
     config: &LayerConfig<C>,
-    error: impl Error + Send + Sync + 'static,
+    failure: scope::PreparationFailure,
     readiness_failure: Option<PrivateReport>,
 ) -> Response {
-    let Some(occurrence) = scope::emergency_occurrence() else {
+    let Some(occurrence) = scope::fallback_occurrence(failure.correlation_id) else {
         return config.runtime.empty_internal().into_response();
     };
     let correlation_id = occurrence.correlation_id().clone();
     let context = scope::event_context(request);
     let mut reports = readiness_failure.into_iter().collect::<Vec<_>>();
-    reports.push(private_report(error, "request_scope_preparation"));
+    reports.push(private_report(failure.error, "request_scope_preparation"));
     let failure = config.runtime.fallback(&occurrence, &context, reports);
     let mut response = failure.into_response();
     echo_request_id(&mut response, &config.request_id_header, &correlation_id);

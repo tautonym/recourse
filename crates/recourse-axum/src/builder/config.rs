@@ -14,6 +14,7 @@ use crate::{
     observation::ObservationHooks,
     request_id::{RequestIdGenerator, UlidRequestIds},
     runtime::{InternalDefinition, Runtime},
+    scope::default_instance_uri,
 };
 
 use super::{LayerBuildError, faults::FaultChoice, internal::prepare_internal};
@@ -67,8 +68,9 @@ impl<C: CatalogSpec> RecourseLayerBuilder<C> {
     ///
     /// Use [`CorrelationId::to_uri_path_segment`] before inserting an ID into
     /// a path so delimiters cannot change the occurrence identity.
-    /// The callback runs synchronously. An unwinding panic is contained and
-    /// becomes the sanitized internal fallback.
+    /// The callback runs synchronously. An invalid URI or unwinding panic
+    /// produces a sanitized internal response with the same correlation ID
+    /// and the default occurrence URI.
     #[must_use]
     pub fn instance_uri(
         mut self,
@@ -227,11 +229,4 @@ impl<C: CatalogSpec> fmt::Debug for RecourseLayerBuilder<C> {
             .field("request_id_header", &self.request_id_header)
             .finish_non_exhaustive()
     }
-}
-
-fn default_instance_uri(correlation_id: &CorrelationId) -> String {
-    format!(
-        "/problem-occurrences/{}",
-        correlation_id.to_uri_path_segment()
-    )
 }
