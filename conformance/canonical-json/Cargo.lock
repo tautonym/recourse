@@ -644,7 +644,7 @@ checksum = "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f"
 
 [[package]]
 name = "recourse"
-version = "0.0.1-rc.3"
+version = "0.0.1-rc.4"
 dependencies = [
  "fluent-uri",
  "http",

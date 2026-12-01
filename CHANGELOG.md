@@ -5,6 +5,14 @@ ship as one versioned cohort.
 
 ## [Unreleased]
 
+## [0.0.1-rc.4] - 2026-12-01
+
+### Fixed
+
+- Preserve the resolved request ID in Axum fallback Problem instances, response
+  headers, and fault reports when the configured instance URI is invalid or its
+  factory panics.
+
 ## [0.0.1-rc.3] - 2026-08-14
 
 ### Added
@@ -88,7 +96,8 @@ ship as one versioned cohort.
 - First public preview of the framework-neutral core, Axum adapter, Cargo CLI,
   catalog lifecycle, and Dispatch reference system.
 
-[Unreleased]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.3...HEAD
+[Unreleased]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.4...HEAD
+[0.0.1-rc.4]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.3...v0.0.1-rc.4
 [0.0.1-rc.3]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.2...v0.0.1-rc.3
 [0.0.1-rc.2]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.1...v0.0.1-rc.2
 [0.0.1-rc.1]: https://github.com/zsumz/recourse/releases/tag/v0.0.1-rc.1

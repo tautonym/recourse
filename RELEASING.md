@@ -20,9 +20,8 @@ release from the registry's exact archive bytes.
    `scripts/check-clean-tree`. These candidates prove package contents and
    behavior, but are not the later crates.io receipt.
 
-Before opening the release pull request, create and push the signed annotated
-API snapshot expected by source-SemVer CI. The target is the reviewed API
-commit, not the moving branch head:
+Source SemVer CI uses the signed rc.3 API snapshot for this release. The
+commands below record how the tag was anchored to its reviewed API commit.
 
 ```sh
 git tag -s api/v0.0.1-rc.3 c14b100c4dae2c859520fbdf427dbb785c9b0990 \
@@ -48,9 +47,9 @@ Create the signed annotated tag that exactly matches `release.toml`, then push
 the reviewed commit and tag:
 
 ```sh
-git tag -s v0.0.1-rc.3 -m "recourse v0.0.1-rc.3"
+git tag -s v0.0.1-rc.4 -m "recourse v0.0.1-rc.4"
 git push origin main
-git push origin v0.0.1-rc.3
+git push origin v0.0.1-rc.4
 ```
 
 ## Publish to crates.io
@@ -72,7 +71,7 @@ After all three packages are visible on crates.io, dispatch the release
 workflow from `main`:
 
 ```sh
-gh workflow run release.yml --ref main -f tag=v0.0.1-rc.3
+gh workflow run release.yml --ref main -f tag=v0.0.1-rc.4
 ```
 
 The workflow keeps two checkouts: the exact `main` revision that supplied the

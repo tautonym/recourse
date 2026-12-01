@@ -5,7 +5,7 @@ Rust services.
 
 ```toml
 [dependencies]
-recourse = "=0.0.1-rc.3"
+recourse = "=0.0.1-rc.4"
 ```
 
 It provides:
