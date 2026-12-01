@@ -23,12 +23,9 @@ use tower::{Layer, Service, ServiceExt};
 
 use super::{ProblemContext, RecourseLayer, RequestIdGenerator};
 
-#[path = "instance_uri_test.rs"]
-mod instance_uri_test;
+pub(super) const CANARY: &str = "PRIVATE_CALLBACK_CANARY";
 
-const CANARY: &str = "PRIVATE_CALLBACK_CANARY";
-
-enum TestCatalog {}
+pub(super) enum TestCatalog {}
 
 impl CatalogSpec for TestCatalog {
     const NAME: &'static str = "callback-containment-test";
@@ -52,7 +49,7 @@ impl HttpProblemType for Internal {
     type Policy = Fixed<500>;
 }
 
-fn builder() -> crate::builder::RecourseLayerBuilder<TestCatalog> {
+pub(super) fn builder() -> crate::builder::RecourseLayerBuilder<TestCatalog> {
     let catalog = Catalog::builder()
         .problem::<Internal>()
         .build()
@@ -60,14 +57,14 @@ fn builder() -> crate::builder::RecourseLayerBuilder<TestCatalog> {
     RecourseLayer::builder(catalog).internal::<Internal>()
 }
 
-fn request() -> Request<Body> {
+pub(super) fn request() -> Request<Body> {
     Request::get("/test")
         .body(Body::empty())
         .unwrap_or_else(|error| panic!("test request must build: {error}"))
 }
 
 #[derive(Debug, Clone)]
-struct RecordingReporter(Arc<Mutex<Vec<(CorrelationId, String)>>>);
+pub(super) struct RecordingReporter(pub(super) Arc<Mutex<Vec<(CorrelationId, String)>>>);
 
 impl FaultReporter for RecordingReporter {
     fn report_fault(&self, event: &FaultEvent, report: &PrivateReport) {
@@ -124,7 +121,7 @@ async fn request_scope_callback_panics_become_internal_problems() {
     assert!(reports.iter().all(|(_, report)| report.contains(CANARY)));
 }
 
-async fn ok(_request: Request<Body>) -> Result<Response, Infallible> {
+pub(super) async fn ok(_request: Request<Body>) -> Result<Response, Infallible> {
     Ok(StatusCode::OK.into_response())
 }
 

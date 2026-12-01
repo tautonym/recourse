@@ -31,6 +31,8 @@ mod fallback_test;
 #[cfg(test)]
 mod fault_test;
 #[cfg(test)]
+mod instance_uri_test;
+#[cfg(test)]
 mod layer_test;
 #[cfg(test)]
 mod request_id_test;

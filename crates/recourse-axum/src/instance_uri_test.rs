@@ -7,7 +7,7 @@ use http::StatusCode;
 use recourse::http::{CorrelationId, CorrelationIdError};
 use tower::{Layer, ServiceExt};
 
-use super::{CANARY, RecordingReporter, builder, ok, request};
+use super::callback_containment_test::{CANARY, RecordingReporter, builder, ok, request};
 use crate::RequestIdGenerator;
 
 #[derive(Debug)]
