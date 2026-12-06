@@ -81,12 +81,16 @@ fn signed_tags_verify_published_packages_before_github_release() {
 }
 
 #[test]
-fn release_guide_reproduces_the_frozen_api_snapshot() {
+fn release_guide_records_the_frozen_api_snapshots() {
     let guide = read(&workspace_root().join("RELEASING.md"));
     for required in [
         "git tag -s api/v0.0.1-rc.3 c14b100c4dae2c859520fbdf427dbb785c9b0990",
         "git rev-parse 'api/v0.0.1-rc.3^{commit}'",
         "git push origin api/v0.0.1-rc.3",
+        "git tag -s api/v1.0.0 'v1.0.0^{commit}'",
+        "git rev-parse 'api/v1.0.0^{commit}'",
+        "git push origin api/v1.0.0",
+        "5a7fee219e46f274edb8c609e87e3270c07bf462",
         "Do not move or recreate an API snapshot tag",
     ] {
         assert!(guide.contains(required), "release guide omits {required:?}");

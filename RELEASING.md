@@ -20,9 +20,9 @@ release from the registry's exact archive bytes.
    `scripts/check-clean-tree`. These candidates prove package contents and
    behavior, but are not the later crates.io receipt.
 
-Source SemVer CI compares the 1.0.0 candidate with the signed rc.3 API
-snapshot. These commands record how that tag was anchored to its reviewed
-API commit.
+Source SemVer CI uses the signed `api/v1.0.0` baseline. The 1.0.0 candidate
+was checked against the signed rc.3 API snapshot. These commands record how
+the rc.3 tag was anchored to its reviewed API commit.
 
 ```sh
 git tag -s api/v0.0.1-rc.3 c14b100c4dae2c859520fbdf427dbb785c9b0990 \
@@ -85,11 +85,12 @@ SHA-256 checksums. Only those downloaded registry bytes are attached to the
 GitHub prerelease or release. A failed verification creates no GitHub release
 and can be safely rerun after the registry is available.
 
-## Freeze the stable API baseline
+## Stable API baseline
 
-After verifying the 1.0.0 release, create a signed snapshot of its release
-commit. Advance the source SemVer job to this tag and its exact commit in a
-follow-up change.
+The signed `api/v1.0.0` snapshot points to release commit
+`5a7fee219e46f274edb8c609e87e3270c07bf462`. The source SemVer job
+checks the exact commit and builds each snapshot with its own lockfile.
+These commands record how the stable snapshot was created and published.
 
 ```sh
 git tag -s api/v1.0.0 'v1.0.0^{commit}' -m "recourse api v1.0.0"

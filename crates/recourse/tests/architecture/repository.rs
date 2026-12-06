@@ -100,7 +100,7 @@ fn latest_stable_lane_complements_the_msrv_gate() {
 }
 
 #[test]
-fn source_semver_gate_checks_the_frozen_rc_api() {
+fn source_semver_gate_checks_the_frozen_stable_api() {
     let workflow = read(&workspace_root().join(".github/workflows/ci.yml"));
     let (_, jobs) = workflow
         .split_once("\n  source-semver:\n")
@@ -111,10 +111,10 @@ fn source_semver_gate_checks_the_frozen_rc_api() {
         "fetch-depth: 0",
         "uses: ./.github/actions/setup-rust",
         "cargo-semver-checks --version 0.49.0 --locked",
-        "baseline_ref=refs/tags/api/v0.0.1-rc.3",
+        "baseline_ref=refs/tags/api/v1.0.0",
         "test \"$(git cat-file -t \"$baseline_ref\")\" = tag",
         "baseline_commit=$(git rev-parse \"$baseline_ref^{commit}\")",
-        "test \"$baseline_commit\" = c14b100c4dae2c859520fbdf427dbb785c9b0990",
+        "test \"$baseline_commit\" = 5a7fee219e46f274edb8c609e87e3270c07bf462",
         "git archive \"$baseline_commit\" | tar -x -C \"$baseline\"",
         "for package in recourse recourse-axum; do",
         "cargo rustdoc --locked --manifest-path \"$baseline/Cargo.toml\"",
