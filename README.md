@@ -34,16 +34,16 @@
 
 ## Install
 
-Pin release candidates exactly:
+Pin the Recourse crates you use to the same version:
 
 ```sh
-cargo add recourse@=0.0.1-rc.4
+cargo add recourse@=1.0.0
 ```
 
 Add the Axum adapter only at the application boundary:
 
 ```sh
-cargo add recourse-axum@=0.0.1-rc.4
+cargo add recourse-axum@=1.0.0
 ```
 
 The core package has no async runtime or application-framework dependency.
@@ -96,7 +96,7 @@ The full registration and handler are
 initial catalog once:
 
 ```sh
-cargo install recourse-cli --version 0.0.1-rc.4 --locked
+cargo install recourse-cli --version 1.0.0 --locked
 cargo run -p dispatch-catalog > diagnostics/catalog.json
 cargo recourse accept \
   --current diagnostics/catalog.json \
@@ -218,7 +218,7 @@ Installing `recourse-cli` provides the `cargo-recourse` binary and the
 `cargo recourse` subcommand:
 
 ```sh
-cargo install recourse-cli --version 0.0.1-rc.4 --locked
+cargo install recourse-cli --version 1.0.0 --locked
 cargo recourse check --current diagnostics/catalog.json --lock diagnostics/catalog.lock
 cargo recourse explain --current diagnostics/catalog.json DSP-1003
 ```

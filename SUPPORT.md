@@ -2,18 +2,17 @@
 
 ## Release support
 
-Recourse is pre-1.0. The newest published release line receives fixes; older
-release candidates are retained as history but are not maintained. RC users
-should pin all three public crates to one exact cohort, for example:
+The newest published stable release line receives fixes. Stable releases
+follow Cargo's SemVer rules. Use the same version for each Recourse crate in
+your application.
 
 ```toml
-recourse = "=0.0.1-rc.4"
-recourse-axum = "=0.0.1-rc.4"
+recourse = "=1.0.0"
+recourse-axum = "=1.0.0"
 ```
 
-Breaking source changes may occur between release candidates and will be called
-out in [CHANGELOG.md](./CHANGELOG.md). Stable releases follow Cargo's SemVer
-contract for their compatible release line.
+The [changelog](./CHANGELOG.md) documents prerelease history and migration
+from the release candidates to 1.0.
 
 ## Protocol compatibility
 

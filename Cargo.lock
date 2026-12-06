@@ -192,7 +192,7 @@ checksum = "7cd812cc2bc1d69d4764bd80df88b4317eaef9e773c75226407d9bc0876b211c"
 
 [[package]]
 name = "dispatch-api-axum"
-version = "0.0.1-rc.4"
+version = "1.0.0"
 dependencies = [
  "axum",
  "dispatch-diagnostics",
@@ -210,7 +210,7 @@ dependencies = [
 
 [[package]]
 name = "dispatch-catalog"
-version = "0.0.1-rc.4"
+version = "1.0.0"
 dependencies = [
  "dispatch-diagnostics",
  "recourse",
@@ -218,7 +218,7 @@ dependencies = [
 
 [[package]]
 name = "dispatch-cli"
-version = "0.0.1-rc.4"
+version = "1.0.0"
 dependencies = [
  "dispatch-diagnostics",
  "dispatch-model",
@@ -229,7 +229,7 @@ dependencies = [
 
 [[package]]
 name = "dispatch-diagnostics"
-version = "0.0.1-rc.4"
+version = "1.0.0"
 dependencies = [
  "dispatch-model",
  "recourse",
@@ -239,7 +239,7 @@ dependencies = [
 
 [[package]]
 name = "dispatch-model"
-version = "0.0.1-rc.4"
+version = "1.0.0"
 dependencies = [
  "schemars",
  "serde",
@@ -248,7 +248,7 @@ dependencies = [
 
 [[package]]
 name = "dispatch-service"
-version = "0.0.1-rc.4"
+version = "1.0.0"
 dependencies = [
  "dispatch-diagnostics",
  "dispatch-model",
@@ -259,7 +259,7 @@ dependencies = [
 
 [[package]]
 name = "dispatch-worker"
-version = "0.0.1-rc.4"
+version = "1.0.0"
 dependencies = [
  "dispatch-diagnostics",
  "dispatch-model",
@@ -1052,7 +1052,7 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
 name = "recourse"
-version = "0.0.1-rc.4"
+version = "1.0.0"
 dependencies = [
  "fluent-uri",
  "http",
@@ -1069,7 +1069,7 @@ dependencies = [
 
 [[package]]
 name = "recourse-axum"
-version = "0.0.1-rc.4"
+version = "1.0.0"
 dependencies = [
  "axum",
  "futures-util",
@@ -1085,7 +1085,7 @@ dependencies = [
 
 [[package]]
 name = "recourse-cli"
-version = "0.0.1-rc.4"
+version = "1.0.0"
 dependencies = [
  "atomic-write-file",
  "recourse",

@@ -5,7 +5,11 @@ ship as one versioned cohort.
 
 ## [Unreleased]
 
-### Changed
+## [1.0.0]
+
+The first stable release of Recourse, Recourse Axum, and the Cargo CLI.
+
+### Migrating from 0.0.1-rc.4
 
 - Custom Axum request ID generators return `RequestIdGenerationError`.
   Map provider errors with `RequestIdGenerationError::provider`. Use `?`
@@ -24,8 +28,14 @@ ship as one versioned cohort.
   evidence and operation-impact schemas.
 - Validate received `Retry-After` and `Allow` headers in catalog classification
   and typed Problem access.
-- Keep fresh package builds on serde_json versions supported by jsonschema's
-  arbitrary-precision validator.
+- Keep deferred response conversion inside the panic boundary when a private
+  error's destructor panics.
+
+### Dependency compatibility
+
+- Recourse temporarily constrains `serde_json` to `<1.0.155` for compatibility
+  with `jsonschema`'s arbitrary-precision validator. Applications requiring
+  `serde_json 1.0.155` or newer cannot resolve that version alongside Recourse.
 
 ## [0.0.1-rc.4] - 2026-12-01
 
@@ -118,7 +128,8 @@ ship as one versioned cohort.
 - First public preview of the framework-neutral core, Axum adapter, Cargo CLI,
   catalog lifecycle, and Dispatch reference system.
 
-[Unreleased]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.4...HEAD
+[Unreleased]: https://github.com/zsumz/recourse/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.4...v1.0.0
 [0.0.1-rc.4]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.3...v0.0.1-rc.4
 [0.0.1-rc.3]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.2...v0.0.1-rc.3
 [0.0.1-rc.2]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.1...v0.0.1-rc.2

@@ -20,8 +20,9 @@ release from the registry's exact archive bytes.
    `scripts/check-clean-tree`. These candidates prove package contents and
    behavior, but are not the later crates.io receipt.
 
-Source SemVer CI uses the signed rc.3 API snapshot for this release. The
-commands below record how the tag was anchored to its reviewed API commit.
+Source SemVer CI compares the 1.0.0 candidate with the signed rc.3 API
+snapshot. These commands record how that tag was anchored to its reviewed
+API commit.
 
 ```sh
 git tag -s api/v0.0.1-rc.3 c14b100c4dae2c859520fbdf427dbb785c9b0990 \
@@ -47,9 +48,9 @@ Create the signed annotated tag that exactly matches `release.toml`, then push
 the reviewed commit and tag:
 
 ```sh
-git tag -s v0.0.1-rc.4 -m "recourse v0.0.1-rc.4"
+git tag -s v1.0.0 -m "recourse v1.0.0"
 git push origin main
-git push origin v0.0.1-rc.4
+git push origin v1.0.0
 ```
 
 ## Publish to crates.io
@@ -71,7 +72,7 @@ After all three packages are visible on crates.io, dispatch the release
 workflow from `main`:
 
 ```sh
-gh workflow run release.yml --ref main -f tag=v0.0.1-rc.4
+gh workflow run release.yml --ref main -f tag=v1.0.0
 ```
 
 The workflow keeps two checkouts: the exact `main` revision that supplied the
@@ -83,6 +84,19 @@ archives, reruns their extracted-package and Smoque tests, and records their
 SHA-256 checksums. Only those downloaded registry bytes are attached to the
 GitHub prerelease or release. A failed verification creates no GitHub release
 and can be safely rerun after the registry is available.
+
+## Freeze the stable API baseline
+
+After verifying the 1.0.0 release, create a signed snapshot of its release
+commit. Advance the source SemVer job to this tag and its exact commit in a
+follow-up change.
+
+```sh
+git tag -s api/v1.0.0 'v1.0.0^{commit}' -m "recourse api v1.0.0"
+test "$(git rev-parse 'api/v1.0.0^{commit}')" = \
+  "$(git rev-parse 'v1.0.0^{commit}')"
+git push origin api/v1.0.0
+```
 
 ## Post-publish verification
 
