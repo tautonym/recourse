@@ -65,11 +65,14 @@ pub(crate) fn render<C: CatalogSpec>(
         return;
     };
 
-    let failure = catch_unwind(AssertUnwindSafe(|| map(context))).unwrap_or_else(|payload| {
-        let panic = RecoveredPanic::from_payload(payload.as_ref());
-        context.internal_fault(private_report(panic, "application_error_mapping"))
-    });
-    let (parts, body) = failure.into_response().into_parts();
+    let rendered =
+        catch_unwind(AssertUnwindSafe(|| map(context).into_response())).unwrap_or_else(|payload| {
+            let panic = RecoveredPanic::from_payload(payload.as_ref());
+            context
+                .internal_fault(private_report(panic, "application_error_mapping"))
+                .into_response()
+        });
+    let (parts, body) = rendered.into_parts();
     *response.status_mut() = parts.status;
     let headers = response.headers_mut();
     for name in [

@@ -1,17 +1,22 @@
 //! Application error rendering when Recourse wraps the assembled router.
 
+use std::{
+    error::Error,
+    fmt::{self, Display, Formatter},
+};
+
 use axum::{
     Router,
     body::{Body, to_bytes},
     response::Response,
     routing::get,
 };
-use http::{HeaderValue, Request, StatusCode, header::CONTENT_LENGTH};
-use recourse::diagnostic::NoEvidence;
+use http::{HeaderValue, Method, Request, StatusCode, header::CONTENT_LENGTH};
+use recourse::{diagnostic::NoEvidence, fault::PrivateReport};
 use tower::{Layer, ServiceExt};
 
 use super::{
-    ProblemContext, RecourseLayer, defer_failure,
+    HttpFailure, ProblemContext, RecourseLayer, defer_failure,
     layer_test::{CountingReports, Internal, Missing, TestCatalog, catalog},
 };
 
@@ -97,4 +102,82 @@ async fn panicking_application_mapper_renders_one_sanitized_fault() {
         .unwrap_or_else(|error| panic!("fault body must be readable: {error}"));
     assert!(!String::from_utf8_lossy(&body).contains(PRIVATE_PANIC));
     assert_eq!(reports.count(), 1);
+}
+
+const PRIVATE_DROP_PANIC: &str = "private source drop panic";
+
+#[derive(Debug)]
+struct PanickingSource;
+
+impl Display for PanickingSource {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.write_str(PRIVATE_DROP_PANIC)
+    }
+}
+
+impl Error for PanickingSource {}
+
+impl Drop for PanickingSource {
+    fn drop(&mut self) {
+        panic!("{PRIVATE_DROP_PANIC}");
+    }
+}
+
+#[tokio::test]
+async fn direct_and_deferred_failures_contain_private_source_drop_panics() {
+    async fn direct(context: ProblemContext<TestCatalog>) -> HttpFailure {
+        context.internal_fault(PrivateReport::new(PanickingSource))
+    }
+
+    async fn deferred() -> Response {
+        defer_failure(|context: &ProblemContext<TestCatalog>| {
+            context.internal_fault(PrivateReport::new(PanickingSource))
+        })
+    }
+
+    let reports = CountingReports::default();
+    let layer = RecourseLayer::builder(catalog())
+        .internal::<Internal>()
+        .fault_reporter(reports.clone())
+        .build()
+        .unwrap_or_else(|error| panic!("test layer must build: {error}"));
+    let router = Router::new()
+        .route("/direct", get(direct))
+        .route("/deferred", get(deferred));
+    let service = layer.layer(router);
+
+    let requests = [
+        (Method::GET, "/direct"),
+        (Method::GET, "/deferred"),
+        (Method::HEAD, "/deferred"),
+    ];
+    for (index, (method, route)) in requests.into_iter().enumerate() {
+        let request = Request::builder()
+            .method(method.clone())
+            .uri(route)
+            .header("x-request-id", "drop-panic")
+            .body(Body::empty())
+            .unwrap_or_else(|error| panic!("test request must build: {error}"));
+        let response = service
+            .clone()
+            .oneshot(request)
+            .await
+            .unwrap_or_else(|error| match error {});
+        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(response.headers()["x-request-id"], "drop-panic");
+        let body = to_bytes(response.into_body(), 4096)
+            .await
+            .unwrap_or_else(|error| panic!("fault body must be readable: {error}"));
+        if method == Method::HEAD {
+            assert!(body.is_empty());
+        } else {
+            assert!(!String::from_utf8_lossy(&body).contains(PRIVATE_DROP_PANIC));
+            let problem: serde_json::Value = serde_json::from_slice(&body)
+                .unwrap_or_else(|error| panic!("fault body must be a Problem: {error}"));
+            assert_eq!(problem["code"], "ALT-2");
+        }
+        // The original fault was delivered once before its source panicked.
+        // Containment reports the cleanup panic separately.
+        assert_eq!(reports.count(), 2 * (index + 1));
+    }
 }
