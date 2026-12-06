@@ -5,7 +5,9 @@ use crate::{
     http::{Fixed, HttpProblemType},
 };
 
-use super::{Catalog, CatalogArtifact, CatalogLock, CatalogSpec, CodeNumber};
+use super::{
+    AcceptanceError, AcceptanceMode, Catalog, CatalogArtifact, CatalogLock, CatalogSpec, CodeNumber,
+};
 
 enum DispatchCatalog {}
 
@@ -98,25 +100,71 @@ fn removal_type_requiredness_enum_and_constraint_changes_break() {
 }
 
 #[test]
-fn impact_schemas_follow_the_same_conservative_rules() {
-    let previous_schema = serde_json::json!({
+fn required_only_field_transitions_are_breaking() {
+    let previous = serde_json::json!({
         "type": "object",
-        "properties": {"artifact_count": {"type": "integer"}}
+        "$defs": {"payload": {"type": "object", "properties": {"token": {"type": "string"}}}},
+        "properties": {
+            "nested": {"type": "object"},
+            "list": {"type": "array", "items": {"$ref": "#/$defs/payload"}}
+        }
     });
-    let current_schema = serde_json::json!({
-        "type": "object",
-        "properties": {"artifact_count": {"type": "integer"}},
-        "required": ["artifact_count"]
-    });
-    let previous = with_impact(&previous_schema);
-    let current = with_impact(&current_schema);
-    let report = CatalogLock::from_artifact(&previous).check(&current);
+    let mut current = previous.clone();
+    current["required"] = serde_json::json!(["token"]);
+    current["properties"]["nested"]["required"] = serde_json::json!(["token"]);
+    current["properties"]["list"]["items"]["required"] = serde_json::json!(["token"]);
+    current["$defs"]["payload"]["required"] = serde_json::json!(["id"]);
 
-    assert!(report.has_breaking());
-    assert!(report.changes().iter().any(|change| {
-        change.id() == "REC-COMPAT-015"
-            && change.path() == "surfaces.operation.impact_schema.properties.artifact_count"
-    }));
+    assert_breaking_requiredness(
+        &artifact(previous),
+        &artifact(current),
+        &[
+            "evidence_schema.properties.token",
+            "evidence_schema.properties.nested.properties.token",
+            "evidence_schema.properties.list.items.properties.token",
+            "evidence_schema.$defs.payload.properties.id",
+        ],
+    );
+}
+
+#[test]
+fn required_only_impact_field_transitions_are_breaking() {
+    let previous = with_impact(&serde_json::json!({"type": "object"}));
+    let current = with_impact(&serde_json::json!({"type": "object", "required": ["token"]}));
+
+    assert_breaking_requiredness(
+        &previous,
+        &current,
+        &["surfaces.operation.impact_schema.properties.token"],
+    );
+}
+
+fn assert_breaking_requiredness(
+    previous: &CatalogArtifact,
+    current: &CatalogArtifact,
+    paths: &[&str],
+) {
+    for (previous, current) in [(previous, current), (current, previous)] {
+        let mut lock = CatalogLock::from_artifact(previous);
+        let accepted = lock.clone();
+        let report = lock.check(current);
+        assert!(report.has_breaking());
+        assert_eq!(report.changes().len(), paths.len());
+        for path in paths {
+            assert!(
+                report
+                    .changes()
+                    .iter()
+                    .any(|change| { change.id() == "REC-COMPAT-015" && change.path() == *path }),
+                "missing requiredness change for {path}"
+            );
+        }
+        assert!(matches!(
+            lock.accept(current, AcceptanceMode::CompatibleOnly),
+            Err(AcceptanceError::BreakingRequiresAcknowledgement(_))
+        ));
+        assert_eq!(lock, accepted);
+    }
 }
 
 #[test]

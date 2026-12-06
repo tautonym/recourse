@@ -20,11 +20,13 @@ use recourse::{
     catalog::{Catalog, CatalogSpec, CodeNumber},
     diagnostic::{DiagnosticType, NoEvidence},
     fault::PrivateReport,
-    http::{CorrelationId, CorrelationIdError, Fixed, HttpProblemType},
+    http::{CorrelationId, Fixed, HttpProblemType},
     observe::{FaultEvent, FaultReporter},
 };
 
-use super::{RecourseLayer, RequestIdGenerator, builder::RecourseLayerBuilder};
+use super::{
+    RecourseLayer, RequestIdGenerationError, RequestIdGenerator, builder::RecourseLayerBuilder,
+};
 use tower::{Layer, Service};
 
 const CANARY: &str = "PRIVATE_CONTAINMENT_CANARY";
@@ -175,11 +177,11 @@ async fn readiness_failures_belong_only_to_the_polled_clone() {
 struct FailOnceRequestIds(AtomicBool);
 
 impl RequestIdGenerator for FailOnceRequestIds {
-    fn generate(&self) -> Result<CorrelationId, CorrelationIdError> {
+    fn generate(&self) -> Result<CorrelationId, RequestIdGenerationError> {
         if !self.0.swap(true, Ordering::Relaxed) {
-            return CorrelationId::new("");
+            return CorrelationId::new("").map_err(Into::into);
         }
-        CorrelationId::new("request-after-preparation-failure")
+        Ok(CorrelationId::new("request-after-preparation-failure")?)
     }
 }
 

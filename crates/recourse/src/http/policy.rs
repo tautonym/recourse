@@ -55,12 +55,14 @@ pub(crate) fn validate_named_response_headers(
     policy: &str,
     headers: &HeaderMap,
 ) -> Result<(), PolicyResponseIssue> {
-    if policy == BasicUnauthorized::NAME {
-        validate_typed_response_headers::<BasicUnauthorized>(headers)
-    } else if policy == BearerUnauthorized::NAME {
-        validate_typed_response_headers::<BearerUnauthorized>(headers)
-    } else {
-        Ok(())
+    match policy {
+        BasicUnauthorized::NAME => validate_typed_response_headers::<BasicUnauthorized>(headers),
+        BearerUnauthorized::NAME => validate_typed_response_headers::<BearerUnauthorized>(headers),
+        MethodNotAllowed::NAME => validate_typed_response_headers::<MethodNotAllowed>(headers),
+        RetryAfterPolicy::<429>::NAME => {
+            validate_typed_response_headers::<RetryAfterPolicy<429>>(headers)
+        }
+        _ => Ok(()),
     }
 }
 

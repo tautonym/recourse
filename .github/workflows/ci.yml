@@ -97,19 +97,35 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
       - run: cargo install cargo-semver-checks --version 0.49.0 --locked
-      - name: Resolve frozen API snapshot
+      - name: Extract the frozen API snapshot
         run: |
-          test "$(git cat-file -t refs/tags/api/v0.0.1-rc.3)" = tag
-          test "$(git rev-parse 'api/v0.0.1-rc.3^{commit}')" = \
-            c14b100c4dae2c859520fbdf427dbb785c9b0990
-      - run: >-
-          cargo semver-checks --package recourse
-          --baseline-rev api/v0.0.1-rc.3
-          --release-type patch
-      - run: >-
-          cargo semver-checks --package recourse-axum
-          --baseline-rev api/v0.0.1-rc.3
-          --release-type patch
+          baseline_ref=refs/tags/api/v0.0.1-rc.3
+          test "$(git cat-file -t "$baseline_ref")" = tag
+          baseline_commit=$(git rev-parse "$baseline_ref^{commit}")
+          test "$baseline_commit" = c14b100c4dae2c859520fbdf427dbb785c9b0990
+          baseline="$RUNNER_TEMP/recourse-api-baseline"
+          mkdir -p "$baseline"
+          git archive "$baseline_commit" | tar -x -C "$baseline"
+      - name: Check locked API snapshots
+        env:
+          RUSTC_BOOTSTRAP: "1"
+        run: |
+          # Build each snapshot with its own lockfile before running SemVer lints.
+          baseline="$RUNNER_TEMP/recourse-api-baseline"
+          baseline_target="$RUNNER_TEMP/recourse-api-baseline-target"
+          current_target="$RUNNER_TEMP/recourse-api-current-target"
+          rustdoc_options=(-Z unstable-options --document-private-items --document-hidden-items --output-format json)
+          for package in recourse recourse-axum; do
+            cargo rustdoc --locked --manifest-path "$baseline/Cargo.toml" \
+              --target-dir "$baseline_target" --package "$package" --lib --all-features -- "${rustdoc_options[@]}"
+            cargo rustdoc --locked \
+              --target-dir "$current_target" --package "$package" --lib --all-features -- "${rustdoc_options[@]}"
+            rustdoc_file="${package//-/_}.json"
+            cargo semver-checks \
+              --baseline-rustdoc "$baseline_target/doc/$rustdoc_file" \
+              --current-rustdoc "$current_target/doc/$rustdoc_file" \
+              --release-type patch
+          done
 
   catalog-determinism:
     name: catalog determinism (${{ matrix.runner }})

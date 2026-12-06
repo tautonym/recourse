@@ -153,7 +153,8 @@ impl<C: CatalogSpec> ProblemContext<C> {
         &self.occurrence
     }
 
-    pub(crate) fn internal_fault(&self, report: PrivateReport) -> HttpFailure {
+    /// Constructs the layer's configured internal Problem from a private fault.
+    pub fn internal_fault(&self, report: PrivateReport) -> HttpFailure {
         self.runtime
             .fallback(&self.occurrence, &self.event_context, vec![report])
     }

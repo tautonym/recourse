@@ -16,12 +16,12 @@ use recourse::{
     catalog::{Catalog, CatalogSpec, CodeNumber},
     diagnostic::{DiagnosticType, NoEvidence},
     fault::PrivateReport,
-    http::{CorrelationId, CorrelationIdError, Fixed, HttpProblemType},
+    http::{CorrelationId, Fixed, HttpProblemType},
     observe::{FaultEvent, FaultReporter, HttpObserver},
 };
 use tower::{Layer, Service, ServiceExt};
 
-use super::{ProblemContext, RecourseLayer, RequestIdGenerator};
+use super::{ProblemContext, RecourseLayer, RequestIdGenerationError, RequestIdGenerator};
 
 pub(super) const CANARY: &str = "PRIVATE_CALLBACK_CANARY";
 
@@ -82,7 +82,7 @@ impl FaultReporter for RecordingReporter {
 struct PanickingRequestIds;
 
 impl RequestIdGenerator for PanickingRequestIds {
-    fn generate(&self) -> Result<CorrelationId, CorrelationIdError> {
+    fn generate(&self) -> Result<CorrelationId, RequestIdGenerationError> {
         panic!("{CANARY}")
     }
 }

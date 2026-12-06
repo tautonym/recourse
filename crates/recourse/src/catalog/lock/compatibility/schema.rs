@@ -76,27 +76,29 @@ fn compare_requiredness(
 ) {
     let old = required_fields(previous);
     let new = required_fields(current);
-    let names = old.union(&new).copied().collect::<BTreeSet<_>>();
-    let empty = Map::new();
-    let old_properties = object_keyword(previous, "properties").unwrap_or(&empty);
-    let new_properties = object_keyword(current, "properties").unwrap_or(&empty);
-    for name in names {
-        if !old_properties.contains_key(name) || !new_properties.contains_key(name) {
-            continue;
-        }
+    let old_properties = object_keyword(previous, "properties");
+    let new_properties = object_keyword(current, "properties");
+    for name in old.symmetric_difference(&new).copied() {
         let was_required = old.contains(name);
         let is_required = new.contains(name);
-        if was_required != is_required {
-            push(
-                changes,
-                ChangeInput::requiredness(
-                    code,
-                    &format!("{path}.properties.{name}"),
-                    was_required,
-                    is_required,
-                ),
-            );
+        let was_declared = old_properties.is_some_and(|properties| properties.contains_key(name));
+        let is_declared = new_properties.is_some_and(|properties| properties.contains_key(name));
+
+        // Property comparison already reports added or removed required declarations.
+        if (is_required && !was_declared && is_declared)
+            || (was_required && was_declared && !is_declared)
+        {
+            continue;
         }
+        push(
+            changes,
+            ChangeInput::requiredness(
+                code,
+                &format!("{path}.properties.{name}"),
+                was_required,
+                is_required,
+            ),
+        );
     }
 }
 

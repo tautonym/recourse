@@ -102,27 +102,32 @@ fn latest_stable_lane_complements_the_msrv_gate() {
 #[test]
 fn source_semver_gate_checks_the_frozen_rc_api() {
     let workflow = read(&workspace_root().join(".github/workflows/ci.yml"));
-    let baseline_tag = "api/v0.0.1-rc.3";
-    let baseline_commit = "c14b100c4dae2c859520fbdf427dbb785c9b0990";
+    let (_, jobs) = workflow
+        .split_once("\n  source-semver:\n")
+        .unwrap_or_else(|| panic!("CI must include the source SemVer gate"));
+    let source_semver = jobs.split_once("\n\n  ").map_or(jobs, |(job, _)| job);
 
     for required in [
-        "source-semver:",
         "fetch-depth: 0",
+        "uses: ./.github/actions/setup-rust",
         "cargo-semver-checks --version 0.49.0 --locked",
-        "cargo semver-checks --package recourse\n",
-        "cargo semver-checks --package recourse-axum\n",
-        "git cat-file -t refs/tags/api/v0.0.1-rc.3",
-        "git rev-parse 'api/v0.0.1-rc.3^{commit}'",
-        baseline_commit,
+        "baseline_ref=refs/tags/api/v0.0.1-rc.3",
+        "test \"$(git cat-file -t \"$baseline_ref\")\" = tag",
+        "baseline_commit=$(git rev-parse \"$baseline_ref^{commit}\")",
+        "test \"$baseline_commit\" = c14b100c4dae2c859520fbdf427dbb785c9b0990",
+        "git archive \"$baseline_commit\" | tar -x -C \"$baseline\"",
+        "for package in recourse recourse-axum; do",
+        "cargo rustdoc --locked --manifest-path \"$baseline/Cargo.toml\"",
+        "--baseline-rustdoc \"$baseline_target/doc/$rustdoc_file\"",
+        "--current-rustdoc \"$current_target/doc/$rustdoc_file\"",
+        "--release-type patch",
     ] {
         assert!(
-            workflow.contains(required),
+            source_semver.contains(required),
             "source SemVer CI is missing {required:?}"
         );
     }
-    assert_eq!(workflow.matches(baseline_tag).count(), 4);
-    assert_eq!(workflow.matches(baseline_commit).count(), 1);
-    assert_eq!(workflow.matches("--release-type patch").count(), 2);
+    assert_eq!(source_semver.matches("cargo rustdoc --locked").count(), 2);
 }
 
 #[test]

@@ -17,6 +17,9 @@ use super::{HeaderName, JsonPointer, ParameterName};
 pub const DEFAULT_MAX_VIOLATIONS: usize = 100;
 
 /// Stable machine classification for one rejected input value.
+///
+/// The validation evidence contract has a closed set of reason values.
+/// Typed deserialization rejects an unrecognized reason.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ViolationReason {
@@ -33,6 +36,9 @@ pub enum ViolationReason {
 }
 
 /// Public request location that owns one validation violation.
+///
+/// The validation evidence contract has a closed set of location variants.
+/// Typed deserialization rejects an unrecognized location.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ViolationSource {

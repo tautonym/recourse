@@ -8,7 +8,7 @@ use std::{
 
 use http::{HeaderMap, HeaderValue, header::RETRY_AFTER};
 
-use super::{HttpPolicy, PolicyError, sealed::Sealed};
+use super::{HttpPolicy, PolicyError, PolicyResponseIssue, sealed::Sealed};
 
 const HTTP_DATE_UPPER_BOUND_SECONDS: u64 = 253_402_300_800;
 
@@ -75,12 +75,33 @@ impl Display for RetryAfterError {
 
 impl Error for RetryAfterError {}
 
-/// `429` or `503` policy requiring a valid `Retry-After` header.
+/// `429` or `503` policy requiring one `Retry-After` field with delay-seconds or an HTTP-date.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RetryAfterPolicy<const STATUS: u16>;
 
-impl Sealed for RetryAfterPolicy<429> {}
-impl Sealed for RetryAfterPolicy<503> {}
+impl<const STATUS: u16> Sealed for RetryAfterPolicy<STATUS> {
+    fn validate_response_headers(headers: &HeaderMap) -> Result<(), PolicyResponseIssue> {
+        let mut values = headers.get_all(RETRY_AFTER).into_iter();
+        let Some(value) = values.next() else {
+            // The required-header check reports absence.
+            return Ok(());
+        };
+        if values.next().is_none() && value.to_str().is_ok_and(is_retry_after) {
+            Ok(())
+        } else {
+            Err(PolicyResponseIssue {
+                header: "retry-after",
+                expected: "one Retry-After field with delay-seconds or an HTTP-date",
+            })
+        }
+    }
+}
+
+fn is_retry_after(value: &str) -> bool {
+    let value = value.trim_matches([' ', '\t']);
+    (!value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit()))
+        || httpdate::parse_http_date(value).is_ok()
+}
 
 impl HttpPolicy for RetryAfterPolicy<429> {
     type Input = RetryAfter;

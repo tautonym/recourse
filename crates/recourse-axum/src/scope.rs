@@ -9,7 +9,7 @@ use std::{
 use axum::{body::Body, extract::MatchedPath};
 use http::Request;
 use recourse::{
-    http::{CorrelationId, CorrelationIdError, ProblemOccurrence, ProblemOccurrenceError},
+    http::{CorrelationId, ProblemOccurrence, ProblemOccurrenceError},
     observe::{HttpEventContext, NormalizedRoute},
 };
 
@@ -17,7 +17,7 @@ use crate::{
     ProblemContext,
     layer::LayerConfig,
     panic::RecoveredPanic,
-    request_id::{RequestIdGenerator, UlidRequestIds},
+    request_id::{RequestIdGenerationError, RequestIdGenerator, UlidRequestIds},
 };
 
 pub(crate) fn prepare<C: recourse::catalog::CatalogSpec>(
@@ -106,7 +106,7 @@ pub(crate) struct PreparationFailure {
 
 #[derive(Debug)]
 pub(crate) enum ScopeError {
-    RequestId(CorrelationIdError),
+    RequestId(RequestIdGenerationError),
     ProblemOccurrence(ProblemOccurrenceError),
     Panic(RecoveredPanic),
 }

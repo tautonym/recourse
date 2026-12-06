@@ -28,6 +28,8 @@ pub use typed_error::TypedProblemError;
 #[cfg(test)]
 mod conformance_authentication_test;
 #[cfg(test)]
+mod conformance_header_test;
+#[cfg(test)]
 mod conformance_test;
 #[cfg(test)]
 mod received_envelope_test;

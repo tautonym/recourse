@@ -3,7 +3,7 @@
 use axum::{
     Router,
     body::{Body, to_bytes},
-    http::{Method, Request, StatusCode},
+    http::{HeaderValue, Method, Request, StatusCode},
     response::Response,
 };
 use dispatch_model::Job;
@@ -101,4 +101,26 @@ async fn a_missing_job_carries_typed_job_identifier_evidence() {
         wire["evidence"],
         serde_json::json!({ "job_id": "job_01K00000000000000000000000" })
     );
+}
+
+#[tokio::test]
+async fn head_keeps_the_deferred_problem_headers_and_omits_the_body() {
+    let app = dispatch_api_axum::router()
+        .unwrap_or_else(|error| panic!("test router must build: {error}"));
+    let job_id = "job_01K00000000000000000000000";
+    let mut get = get_request(job_id);
+    get.headers_mut()
+        .insert("x-request-id", HeaderValue::from_static("head-job-test"));
+    let mut head = get_request(job_id);
+    *head.method_mut() = Method::HEAD;
+    head.headers_mut().clone_from(get.headers());
+    let get = send(&app, get).await;
+    let head = send(&app, head).await;
+
+    assert_eq!(head.status(), StatusCode::NOT_FOUND);
+    assert_eq!(head.headers(), get.headers());
+    let body = to_bytes(head.into_body(), 8192)
+        .await
+        .unwrap_or_else(|error| panic!("HEAD body must be readable: {error}"));
+    assert!(body.is_empty());
 }

@@ -24,9 +24,9 @@ using a nonblocking send into an application-owned bounded channel.
 
 Applications build the layer from an explicit catalog, an explicitly registered
 internal diagnostic, and an explicit fault-reporting choice: either a
-`FaultReporter` or the deliberate `discard_faults()` opt-out. Handlers return
-the concrete `HandlerResult<T>` and construct expected Problems or unexpected
-private faults through the request-scoped context.
+`FaultReporter` or the deliberate `discard_faults()` opt-out. Handlers can
+use `HandlerResult<T>` and construct expected Problems or private faults
+through the request-scoped context.
 
 Given application-owned `ServiceCatalog`, `ResourceMissing`, and
 `InternalError` declarations, the complete Axum boundary is:
@@ -61,9 +61,46 @@ fn router() -> Result<Router, Box<dyn std::error::Error>> {
 }
 ```
 
+## Application errors
+
+A handler can also return `Result<T, ApiError>` and use `?` on services that
+return `ApiError` or an error it implements `From` for. Put the HTTP mapping
+in the error's `IntoResponse` implementation. The same `RecourseLayer` renders
+it with the request's correlation and reporting context.
+
+```rust
+use axum::response::{IntoResponse, Response};
+use recourse::{diagnostic::NoEvidence, fault::PrivateReport};
+use recourse_axum::{ProblemContext, defer_failure};
+
+enum ApiError {
+    Missing,
+    Storage(std::io::Error),
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        defer_failure(move |problems: &ProblemContext<ServiceCatalog>| match self {
+            Self::Missing => problems.problem::<ResourceMissing>(NoEvidence),
+            Self::Storage(error) => problems.internal_fault(PrivateReport::new(error)),
+        })
+    }
+}
+```
+
+Place middleware that reads the completed status or body outside the Recourse
+layer. See the Dispatch reference API's job lookup handler for a working example.
+
+## Private reporting and request IDs
+
 `discard_faults()` is an explicit opt-out for applications that already record
 private failures elsewhere. Otherwise provide an application-owned
 `FaultReporter`; layer construction fails closed if neither choice is made.
+
+Custom `RequestIdGenerator` implementations return `RequestIdGenerationError`.
+Use `.map_err(RequestIdGenerationError::provider)?` for an error from the ID
+provider. Use `?` on `CorrelationId::new` to report invalid output. Both
+variants retain their source for private reporting.
 
 Recourse core produces the canonical status, headers, and JSON bytes.
 `recourse-axum` owns request context and lifecycle translation, then places

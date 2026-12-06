@@ -2,6 +2,7 @@
 
 #![deny(missing_docs)]
 
+mod application;
 mod builder;
 mod context;
 mod failure;
@@ -12,12 +13,15 @@ mod request_id;
 mod runtime;
 mod scope;
 
+pub use application::defer_failure;
 pub use builder::{LayerBuildError, RecourseLayerBuilder};
 pub use context::{MissingProblemContext, ProblemContext};
 pub use failure::{HandlerResult, HttpFailure};
 pub use layer::{RecourseLayer, RecourseService};
-pub use request_id::{RequestIdGenerator, UlidRequestIds};
+pub use request_id::{RequestIdGenerationError, RequestIdGenerator, UlidRequestIds};
 
+#[cfg(test)]
+mod application_test;
 #[cfg(test)]
 mod builder_test;
 #[cfg(test)]

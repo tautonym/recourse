@@ -16,7 +16,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use futures_util::FutureExt;
-use http::{HeaderName, HeaderValue, Request};
+use http::{HeaderName, HeaderValue, Method, Request};
 use recourse::{
     catalog::{Catalog, CatalogSpec},
     fault::PrivateReport,
@@ -25,6 +25,7 @@ use recourse::{
 use tower::{Layer, Service};
 
 use crate::{
+    application,
     builder::RecourseLayerBuilder,
     panic::RecoveredPanic,
     request_id::RequestIdGenerator,
@@ -144,36 +145,40 @@ where
                 return Box::pin(async move { Ok(response) });
             }
         };
-        let panic_context = problem_context.clone();
+        let response_context = problem_context.clone();
         let header = self.config.request_id_header.clone();
         if let Some(report) = readiness_failure {
             let mut response = problem_context.internal_fault(report).into_response();
             echo_request_id(&mut response, &header, &correlation_id);
             return Box::pin(async move { Ok(response) });
         }
+        let head = request.method() == Method::HEAD;
         request.extensions_mut().insert(problem_context);
         let future = match catch_unwind(AssertUnwindSafe(|| self.inner.call(request))) {
             Ok(future) => future,
             Err(payload) => {
                 let panic = RecoveredPanic::from_payload(payload.as_ref());
                 let report = private_report(panic, "request_service_call");
-                let mut response = panic_context.internal_fault(report).into_response();
+                let mut response = response_context.internal_fault(report).into_response();
                 echo_request_id(&mut response, &header, &correlation_id);
                 return Box::pin(async move { Ok(response) });
             }
         };
         Box::pin(async move {
-            let outcome = std::panic::AssertUnwindSafe(future).catch_unwind().await;
+            let outcome = AssertUnwindSafe(future).catch_unwind().await;
             let mut response = match outcome {
-                Ok(Ok(response)) => response,
+                Ok(Ok(mut response)) => {
+                    application::render(&mut response, &response_context, head);
+                    response
+                }
                 Ok(Err(error)) => {
                     let report = private_report(error, "request_service_error");
-                    panic_context.internal_fault(report).into_response()
+                    response_context.internal_fault(report).into_response()
                 }
                 Err(payload) => {
                     let panic = RecoveredPanic::from_payload(payload.as_ref());
                     let report = private_report(panic, "request_service_panic");
-                    panic_context.internal_fault(report).into_response()
+                    response_context.internal_fault(report).into_response()
                 }
             };
             echo_request_id(&mut response, &header, &correlation_id);

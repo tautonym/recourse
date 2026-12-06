@@ -9,7 +9,7 @@ use std::{
 
 use http::{HeaderMap, HeaderValue, Method, header::ALLOW};
 
-use super::{HttpPolicy, PolicyError, sealed::Sealed};
+use super::{HttpPolicy, PolicyError, PolicyResponseIssue, sealed::Sealed};
 
 /// Nonempty deterministic set of methods for an `Allow` response header.
 ///
@@ -85,11 +85,46 @@ impl Display for AllowedMethodsError {
 
 impl Error for AllowedMethodsError {}
 
-/// `405 Method Not Allowed` policy requiring an `Allow` header.
+/// `405 Method Not Allowed` policy requiring a nonempty list of methods in `Allow`.
+///
+/// Clients accept valid methods across multiple `Allow` fields.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct MethodNotAllowed;
 
-impl Sealed for MethodNotAllowed {}
+impl Sealed for MethodNotAllowed {
+    fn validate_response_headers(headers: &HeaderMap) -> Result<(), PolicyResponseIssue> {
+        if !headers.contains_key(ALLOW) || has_allowed_methods(headers) {
+            Ok(())
+        } else {
+            Err(PolicyResponseIssue {
+                header: "allow",
+                expected: "a nonempty comma-separated list of HTTP methods",
+            })
+        }
+    }
+}
+
+fn has_allowed_methods(headers: &HeaderMap) -> bool {
+    let mut found_method = false;
+    for value in headers.get_all(ALLOW) {
+        let Ok(value) = value.to_str() else {
+            return false;
+        };
+        for method in value
+            .split(',')
+            .map(|method| method.trim_matches([' ', '\t']))
+        {
+            // HTTP list recipients ignore empty elements.
+            if !method.is_empty() {
+                if Method::from_bytes(method.as_bytes()).is_err() {
+                    return false;
+                }
+                found_method = true;
+            }
+        }
+    }
+    found_method
+}
 
 impl HttpPolicy for MethodNotAllowed {
     type Input = AllowedMethods;

@@ -10,19 +10,20 @@ use axum::{
     body::{Body, to_bytes},
     extract::State,
     http::{Method, Request, StatusCode},
-    response::Response,
+    response::{IntoResponse, Response},
     routing::{get, post},
 };
 use dispatch_diagnostics::{DispatchCatalog, InternalError, catalog};
 use dispatch_model::{CreateJobRequest, Destination, IdempotencyKey, JobId, JobIdError};
-use dispatch_service::{DispatchService, JobAdmission, JobIdGenerator, QueueObservation};
+use dispatch_service::{
+    DispatchService, DispatchServiceError, JobAdmission, JobIdGenerator, QueueObservation,
+};
 use recourse::{
-    diagnostic::NoEvidence,
     fault::PrivateReport,
     health::{HealthFindingId, HealthSeverity, ObservationTime},
     observe::{FaultEvent, FaultReporter, HttpObserver},
 };
-use recourse_axum::{HandlerResult, ProblemContext, RecourseLayer};
+use recourse_axum::{ProblemContext, RecourseLayer, defer_failure};
 use tower::ServiceExt;
 
 const PRIVATE_STORE: &str = "postgres://dispatch:PRIVATE_STORAGE_TOKEN_9ba2@jobs.internal";
@@ -49,14 +50,14 @@ struct FailingStorage {
 #[derive(Debug, Default)]
 struct Recorded {
     faults: usize,
-    reports: Vec<String>,
+    reports: Vec<(String, String)>,
 }
 
 #[derive(Debug, Clone, Default)]
 struct RecordingPorts(Arc<Mutex<Recorded>>);
 
 impl RecordingPorts {
-    fn recorded(&self) -> (usize, Vec<String>) {
+    fn recorded(&self) -> (usize, Vec<(String, String)>) {
         let state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         (state.faults, state.reports.clone())
     }
@@ -69,12 +70,19 @@ impl HttpObserver for RecordingPorts {
 }
 
 impl FaultReporter for RecordingPorts {
-    fn report_fault(&self, _event: &FaultEvent, report: &PrivateReport) {
+    fn report_fault(&self, event: &FaultEvent, report: &PrivateReport) {
         self.0
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .reports
-            .push(report.to_string());
+            .push((
+                event
+                    .problem_metadata()
+                    .correlation_id()
+                    .as_str()
+                    .to_owned(),
+                report.to_string(),
+            ));
     }
 }
 
@@ -120,21 +128,28 @@ fn app(ports: RecordingPorts) -> Router {
         .layer(layer)
 }
 
-async fn create_job(
-    State(storage): State<FailingStorage>,
-    problems: ProblemContext<DispatchCatalog>,
-) -> HandlerResult<&'static str> {
-    storage
-        .service
-        .create_job(storage.key, storage.request)
-        .map_err(|error| {
-            problems.fault::<InternalError>(
-                NoEvidence,
-                PrivateReport::new(error)
+struct StorageFailure(DispatchServiceError);
+
+impl From<DispatchServiceError> for StorageFailure {
+    fn from(error: DispatchServiceError) -> Self {
+        Self(error)
+    }
+}
+
+impl IntoResponse for StorageFailure {
+    fn into_response(self) -> Response {
+        defer_failure(move |problems: &ProblemContext<DispatchCatalog>| {
+            problems.internal_fault(
+                PrivateReport::new(self.0)
                     .context("operation", "create_job")
                     .context("store", PRIVATE_STORE),
             )
-        })?;
+        })
+    }
+}
+
+async fn create_job(State(storage): State<FailingStorage>) -> Result<&'static str, StorageFailure> {
+    storage.service.create_job(storage.key, storage.request)?;
     Ok("accepted")
 }
 
@@ -189,9 +204,10 @@ async fn an_unexpected_storage_failure_is_public_500_and_private_source_report()
     let (faults, reports) = ports.recorded();
     assert_eq!(faults, 1);
     assert_eq!(reports.len(), 1);
-    assert!(reports[0].contains(SOURCE_SUMMARY));
-    assert!(reports[0].contains("[operation=create_job]"));
-    assert!(reports[0].contains(PRIVATE_STORE));
+    assert_eq!(reports[0].0, "fault-test-request");
+    assert!(reports[0].1.contains(SOURCE_SUMMARY));
+    assert!(reports[0].1.contains("[operation=create_job]"));
+    assert!(reports[0].1.contains(PRIVATE_STORE));
 }
 
 #[tokio::test]
@@ -204,7 +220,12 @@ async fn a_panic_before_response_start_is_public_500_and_private_panic_report() 
     let (faults, reports) = ports.recorded();
     assert_eq!(faults, 1);
     assert_eq!(reports.len(), 1);
-    assert!(reports[0].contains("request boundary panicked"));
-    assert!(reports[0].contains("[recourse_stage=request_service_panic]"));
-    assert!(reports[0].contains(PRIVATE_PANIC));
+    assert_eq!(reports[0].0, "fault-test-request");
+    assert!(reports[0].1.contains("request boundary panicked"));
+    assert!(
+        reports[0]
+            .1
+            .contains("[recourse_stage=request_service_panic]")
+    );
+    assert!(reports[0].1.contains(PRIVATE_PANIC));
 }

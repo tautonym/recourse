@@ -5,6 +5,28 @@ ship as one versioned cohort.
 
 ## [Unreleased]
 
+### Changed
+
+- Custom Axum request ID generators return `RequestIdGenerationError`.
+  Map provider errors with `RequestIdGenerationError::provider`. Use `?`
+  to convert a `CorrelationIdError` from validating generated output.
+  The private fault reporter can inspect both sources.
+
+### Added
+
+- `recourse_axum::defer_failure` maps application errors through the existing
+  Recourse layer. `ProblemContext::internal_fault` renders the configured
+  internal Problem from a private report.
+
+### Fixed
+
+- Detect required-field changes without direct `properties` entries in
+  evidence and operation-impact schemas.
+- Validate received `Retry-After` and `Allow` headers in catalog classification
+  and typed Problem access.
+- Keep fresh package builds on serde_json versions supported by jsonschema's
+  arbitrary-precision validator.
+
 ## [0.0.1-rc.4] - 2026-12-01
 
 ### Fixed

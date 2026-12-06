@@ -15,12 +15,14 @@ use recourse::{
     catalog::{Catalog, CatalogSpec, CodeNumber},
     diagnostic::{DiagnosticType, NoEvidence},
     fault::PrivateReport,
-    http::{CorrelationId, CorrelationIdError, Fixed, HttpProblemType},
+    http::{CorrelationId, Fixed, HttpProblemType},
     observe::{FaultEvent, FaultReporter},
 };
 use tower::ServiceExt;
 
-use super::{HandlerResult, ProblemContext, RecourseLayer, RequestIdGenerator};
+use super::{
+    HandlerResult, ProblemContext, RecourseLayer, RequestIdGenerationError, RequestIdGenerator,
+};
 
 #[test]
 fn concrete_handler_failure_is_pointer_sized() {
@@ -31,7 +33,7 @@ fn concrete_handler_failure_is_pointer_sized() {
 }
 
 #[derive(Debug)]
-enum TestCatalog {}
+pub(super) enum TestCatalog {}
 
 impl CatalogSpec for TestCatalog {
     const NAME: &'static str = "axum-layer-test";
@@ -40,7 +42,7 @@ impl CatalogSpec for TestCatalog {
 }
 
 #[derive(Debug)]
-enum Missing {}
+pub(super) enum Missing {}
 
 impl DiagnosticType for Missing {
     type Catalog = TestCatalog;
@@ -58,7 +60,7 @@ impl HttpProblemType for Missing {
 }
 
 #[derive(Debug)]
-enum Internal {}
+pub(super) enum Internal {}
 
 impl DiagnosticType for Internal {
     type Catalog = TestCatalog;
@@ -79,12 +81,12 @@ impl HttpProblemType for Internal {
 struct FixedRequestId(&'static str);
 
 impl RequestIdGenerator for FixedRequestId {
-    fn generate(&self) -> Result<CorrelationId, CorrelationIdError> {
-        CorrelationId::new(self.0)
+    fn generate(&self) -> Result<CorrelationId, RequestIdGenerationError> {
+        Ok(CorrelationId::new(self.0)?)
     }
 }
 
-fn catalog() -> Catalog<TestCatalog> {
+pub(super) fn catalog() -> Catalog<TestCatalog> {
     Catalog::builder()
         .problem::<Missing>()
         .problem::<Internal>()
@@ -93,10 +95,10 @@ fn catalog() -> Catalog<TestCatalog> {
 }
 
 #[derive(Debug, Clone, Default)]
-struct CountingReports(Arc<AtomicUsize>);
+pub(super) struct CountingReports(Arc<AtomicUsize>);
 
 impl CountingReports {
-    fn count(&self) -> usize {
+    pub(super) fn count(&self) -> usize {
         self.0.load(Ordering::Relaxed)
     }
 }

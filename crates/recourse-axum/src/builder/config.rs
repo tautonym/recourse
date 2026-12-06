@@ -56,8 +56,10 @@ impl<C: CatalogSpec> RecourseLayerBuilder<C> {
 
     /// Replaces the default ULID request-ID generator.
     ///
-    /// The callback runs synchronously. An unwinding panic is contained and
-    /// becomes the sanitized internal fallback.
+    /// The callback runs synchronously when a request needs a generated ID.
+    /// A returned error or an unwinding panic produces the sanitized
+    /// internal fallback with a fresh default ID. Details go to the
+    /// configured private fault reporter.
     #[must_use]
     pub fn request_ids(mut self, generator: impl RequestIdGenerator) -> Self {
         self.request_ids = Arc::new(generator);

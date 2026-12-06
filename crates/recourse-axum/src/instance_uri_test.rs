@@ -4,18 +4,18 @@ use std::sync::{Arc, Mutex};
 
 use axum::body::to_bytes;
 use http::StatusCode;
-use recourse::http::{CorrelationId, CorrelationIdError};
+use recourse::http::CorrelationId;
 use tower::{Layer, ServiceExt};
 
 use super::callback_containment_test::{CANARY, RecordingReporter, builder, ok, request};
-use crate::RequestIdGenerator;
+use crate::{RequestIdGenerationError, RequestIdGenerator};
 
 #[derive(Debug)]
 struct FixedRequestId;
 
 impl RequestIdGenerator for FixedRequestId {
-    fn generate(&self) -> Result<CorrelationId, CorrelationIdError> {
-        CorrelationId::new("generated/request")
+    fn generate(&self) -> Result<CorrelationId, RequestIdGenerationError> {
+        Ok(CorrelationId::new("generated/request")?)
     }
 }
 

@@ -8,16 +8,13 @@ use recourse_axum::{HttpFailure, ProblemContext};
 const DEMO_AUTHORIZATION: &str = "Bearer dispatch-demo";
 const CHALLENGE: BearerChallenge = BearerChallenge::from_static("dispatch");
 
-pub(crate) fn require(
-    headers: &HeaderMap,
-    problems: &ProblemContext<DispatchCatalog>,
-) -> Result<(), HttpFailure> {
-    let accepted = headers
+pub(crate) fn is_authorized(headers: &HeaderMap) -> bool {
+    headers
         .get(AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value == DEMO_AUTHORIZATION);
-    if accepted {
-        return Ok(());
-    }
-    Err(problems.problem_with::<AuthenticationRequired>(NoEvidence, CHALLENGE))
+        .is_some_and(|value| value == DEMO_AUTHORIZATION)
+}
+
+pub(crate) fn unauthorized(problems: &ProblemContext<DispatchCatalog>) -> HttpFailure {
+    problems.problem_with::<AuthenticationRequired>(NoEvidence, CHALLENGE)
 }
