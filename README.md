@@ -14,8 +14,8 @@
 ## Install
 
 ```sh
-cargo add recourse@=1.0.0
-cargo add recourse-axum@=1.0.0  # For Axum services
+cargo add recourse@=1.0.1
+cargo add recourse-axum@=1.0.1  # For Axum services
 ```
 
 ## From Rust to a checked contract

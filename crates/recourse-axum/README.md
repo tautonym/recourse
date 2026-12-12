@@ -6,8 +6,8 @@ versioned failure contracts.
 ```toml
 [dependencies]
 axum = "0.8"
-recourse = "=1.0.0"
-recourse-axum = "=1.0.0"
+recourse = "=1.0.1"
+recourse-axum = "=1.0.1"
 ```
 
 The layer owns request correlation, request-scoped `ProblemContext`, panic and

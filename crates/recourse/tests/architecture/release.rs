@@ -9,7 +9,7 @@ const PUBLIC_PACKAGES: [(&str, &str); 3] = [
     ("recourse-axum", "crates/recourse-axum"),
     ("recourse-cli", "crates/recourse-cli"),
 ];
-const RELEASE_VERSION: &str = "1.0.0";
+const RELEASE_VERSION: &str = "1.0.1";
 
 #[test]
 fn release_inventory_matches_public_manifests() {

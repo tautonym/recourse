@@ -7,8 +7,8 @@ follow Cargo's SemVer rules. Use the same version for each Recourse crate in
 your application.
 
 ```toml
-recourse = "=1.0.0"
-recourse-axum = "=1.0.0"
+recourse = "=1.0.1"
+recourse-axum = "=1.0.1"
 ```
 
 The [changelog](./CHANGELOG.md) documents prerelease history and migration

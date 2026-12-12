@@ -5,6 +5,15 @@ ship as one versioned cohort.
 
 ## [Unreleased]
 
+## [1.0.1]
+
+### Security
+
+- Require `serde_json 1.0.156` or later to include the fix for
+  [RUSTSEC-2026-0659](https://rustsec.org/advisories/RUSTSEC-2026-0659.html).
+- Upgrade `jsonschema` to 0.65.0 and remove the temporary upper bound on
+  `serde_json`, retaining arbitrary-precision validation.
+
 ## [1.0.0]
 
 The first stable release of Recourse, Recourse Axum, and the Cargo CLI.
@@ -128,7 +137,8 @@ The first stable release of Recourse, Recourse Axum, and the Cargo CLI.
 - First public preview of the framework-neutral core, Axum adapter, Cargo CLI,
   catalog lifecycle, and Dispatch reference system.
 
-[Unreleased]: https://github.com/zsumz/recourse/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/zsumz/recourse/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/tautonym/recourse/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.4...v1.0.0
 [0.0.1-rc.4]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.3...v0.0.1-rc.4
 [0.0.1-rc.3]: https://github.com/zsumz/recourse/compare/v0.0.1-rc.2...v0.0.1-rc.3
